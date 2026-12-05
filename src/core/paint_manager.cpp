@@ -1020,25 +1020,27 @@ void PaintManager::drawPreview(QPainter* painter) {
     pen.setJoinStyle(Qt::PenJoinStyle::MiterJoin);
     painter->setPen(pen);
 
+    float size_adjustment = 0.5 * (tool_size % 2);
+
     switch (tool_id) {
         case 6:
             if (!last_mouse_point_active || !last_mouse_click)
                 return;
 
-            painter->drawLine(last_mouse_click.value() + QPointF(0.5 * (tool_size % 2), 0.5 * (tool_size % 2)), 
-                            last_mouse_point_active.value() + QPointF(0.5 * (tool_size % 2), 0.5 * (tool_size % 2)));
+            painter->drawLine(last_mouse_click.value() + QPointF(size_adjustment, size_adjustment), 
+                            last_mouse_point_active.value() + QPointF(size_adjustment, size_adjustment));
             break;
         case 7:
             if (!last_mouse_point_active || !last_mouse_click)
                 return;
 
-            painter->drawEllipse(QRect(last_mouse_click.value(), last_mouse_point_active.value() + QPoint(-1, -1)).toRectF().adjusted(0.5, 0.5, 0.5, 0.5));
+            painter->drawEllipse(QRect(last_mouse_click.value(), last_mouse_point_active.value() + QPoint(-1, -1)).toRectF().adjusted(size_adjustment, size_adjustment, size_adjustment, size_adjustment));
             break;
         case 8:
             if (!last_mouse_point_active || !last_mouse_click)
                 return;
             
-            painter->drawRect(QRect(last_mouse_click.value(), last_mouse_point_active.value() + QPoint(-1, -1)).toRectF().adjusted(0.5, 0.5, 0.5, 0.5));
+            painter->drawRect(QRect(last_mouse_click.value(), last_mouse_point_active.value() + QPoint(-1, -1)).toRectF().adjusted(size_adjustment, size_adjustment, size_adjustment, size_adjustment));
             break;
         case 9:
             pen.setColor(QColor(QSettings().value("Selection/highlight_color", "#e62d42").toString()));
@@ -1249,7 +1251,43 @@ void PaintManager::ellipse(QMouseEvent* event) {
     painter->setPen(pen);
 
     // https://doc.qt.io/archives/qt-5.15/qrect.html#rendering
-    painter->drawEllipse(QRect(last_mouse_click.value(), canvasSpace(event->position()) + QPoint(-1, -1)));
+    // Need seperate method for perfect (Even) circles as bezier curves are used for drawEllipse
+    QRect rect = QRect(last_mouse_click.value(), canvasSpace(event->position()) + QPoint(-1, -1)).normalized();
+    if (rect.width() == rect.height()) {
+        if (rect.width() % 2) {
+            // One octant of circle
+            QVector<QPointF> points;
+            for (int x = 0; x < std::sqrt((rect.width() / 2.0)*(rect.width() / 2.0) - x*x); x++)
+                points.append(QPointF(x, std::sqrt((rect.width() / 2.0)*(rect.width() / 2.0) - x*x)));
+            
+            // Rotations
+            const int points_count = points.count();
+            for (int i = 0; i < points_count; i++) {
+                points.append(QVector<QPointF>{
+                    {points[i].y(), points[i].x()},
+                    {-points[i].x() - 1, points[i].y()},
+                    {-points[i].y(), points[i].x()},
+                    {points[i].x(), -points[i].y()},
+                    {points[i].y(), -points[i].x() - 1},
+                    {-points[i].x() - 1, -points[i].y()},
+                    {-points[i].y(), -points[i].x() - 1},
+                });
+            }
+
+            // Convert to QPoint and translate to center of rect
+            for (int i = 0; i < points_count * 8; i++)
+                points[i] = QPoint(rect.center().x() + points[i].x() + 1, rect.center().y() + points[i].y() + 1);
+            
+            painter->drawPoints(points);
+        }
+        else {
+            painter->drawEllipse(rect.center() + QPoint(!(rect.width() % 2), !(rect.height() % 2)), rect.width() / 2, rect.height() / 2);
+        }
+    }
+    else {
+        painter->drawEllipse(rect);
+    }
+
     painter->end();
     delete painter;
 

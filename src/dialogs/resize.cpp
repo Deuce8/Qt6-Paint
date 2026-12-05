@@ -5,7 +5,7 @@
 // ------------------------------------------------
 
 Resize::Resize(QWidget* parent, QSize size) : QDialog(parent) {
-    setFixedSize(256, 128);
+    setFixedSize(320, 128);
     setWindowTitle("Resize");
 
     QVBoxLayout* layout = new QVBoxLayout(this);
