@@ -797,7 +797,7 @@ void PaintManager::ensureSelectionFit() {
         painter->drawImage(layers[i].rect(), layers[i]);
         painter->end();
         delete painter;
-    
+
         layers[i] = layer;
     }
 }
@@ -1020,6 +1020,12 @@ void PaintManager::drawPreview(QPainter* painter) {
     pen.setJoinStyle(Qt::PenJoinStyle::MiterJoin);
     painter->setPen(pen);
 
+    QImage preview_image = QImage(image_size, QImage::Format::Format_ARGB32);
+    preview_image.fill(Qt::GlobalColor::transparent);
+    QPainter preview_painter(&preview_image);
+    preview_painter.setPen(pen);
+    preview_painter.setCompositionMode(QPainter::CompositionMode::CompositionMode_Source);
+
     float size_adjustment = 0.5 * (tool_size % 2);
 
     switch (tool_id) {
@@ -1027,20 +1033,56 @@ void PaintManager::drawPreview(QPainter* painter) {
             if (!last_mouse_point_active || !last_mouse_click)
                 return;
 
-            painter->drawLine(last_mouse_click.value() + QPointF(size_adjustment, size_adjustment), 
+            preview_painter.drawLine(last_mouse_click.value() + QPointF(size_adjustment, size_adjustment), 
                             last_mouse_point_active.value() + QPointF(size_adjustment, size_adjustment));
             break;
-        case 7:
+        case 7: {
             if (!last_mouse_point_active || !last_mouse_click)
                 return;
 
-            painter->drawEllipse(QRect(last_mouse_click.value(), last_mouse_point_active.value() + QPoint(-1, -1)).toRectF().adjusted(size_adjustment, size_adjustment, size_adjustment, size_adjustment));
+            QRect rect = QRect(last_mouse_click.value(), last_mouse_point_active.value() + QPoint(-1, -1)).normalized();
+            if (rect.width() == rect.height()) {
+                if (rect.width() % 2) {
+                    // One octant of circle
+                    QVector<QPointF> points;
+                    for (int x = 0; x < std::sqrt((rect.width() / 2.0)*(rect.width() / 2.0) - x*x); x++)
+                        points.append(QPointF(x, std::sqrt((rect.width() / 2.0)*(rect.width() / 2.0) - x*x)));
+                    
+                    // Rotations
+                    const int points_count = points.count();
+                    for (int i = 0; i < points_count; i++) {
+                        points.append(QVector<QPointF>{
+                            {points[i].y(), points[i].x()},
+                            {-points[i].x() - 1, points[i].y()},
+                            {-points[i].y(), points[i].x()},
+                            {points[i].x(), -points[i].y()},
+                            {points[i].y(), -points[i].x() - 1},
+                            {-points[i].x() - 1, -points[i].y()},
+                            {-points[i].y(), -points[i].x() - 1},
+                        });
+                    }
+
+                    // Convert to QPoint and translate to center of rect
+                    for (int i = 0; i < points_count * 8; i++)
+                        points[i] = QPoint(rect.center().x() + points[i].x() + 1, rect.center().y() + points[i].y() + 1);
+                    
+                    preview_painter.drawPoints(points);
+                }
+                else {
+                    preview_painter.drawEllipse(rect.center() + QPoint(!(rect.width() % 2), !(rect.height() % 2)), rect.width() / 2, rect.height() / 2);
+                }
+            }
+            else {
+                preview_painter.drawEllipse(rect);
+            }
+
             break;
+        }
         case 8:
             if (!last_mouse_point_active || !last_mouse_click)
                 return;
             
-            painter->drawRect(QRect(last_mouse_click.value(), last_mouse_point_active.value() + QPoint(-1, -1)).toRectF().adjusted(size_adjustment, size_adjustment, size_adjustment, size_adjustment));
+            preview_painter.drawRect(QRect(last_mouse_click.value(), last_mouse_point_active.value() + QPoint(-1, -1)));
             break;
         case 9:
             pen.setColor(QColor(QSettings().value("Selection/highlight_color", "#e62d42").toString()));
@@ -1073,6 +1115,10 @@ void PaintManager::drawPreview(QPainter* painter) {
             painter->drawRect(unorderedQRect(clampPoint(last_mouse_click.value()), clampPoint(last_mouse_point_active.value())));
             break;
     }
+
+    painter->drawImage(preview_image.rect(), preview_image);
+
+    preview_painter.end();
 }
 
 void PaintManager::drawLayerPreviewUnder(QPainter* painter) {
