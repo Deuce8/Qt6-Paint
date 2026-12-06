@@ -184,7 +184,8 @@ void PaintManager::saveFile() {
     if (!file_path.endsWith(".png", Qt::CaseInsensitive) &&
         !file_path.endsWith(".bmp", Qt::CaseInsensitive) &&
         !file_path.endsWith(".jpg", Qt::CaseInsensitive) &&
-        !file_path.endsWith(".jpeg", Qt::CaseInsensitive)) {
+        !file_path.endsWith(".jpeg", Qt::CaseInsensitive) &&
+        !file_path.endsWith(".webp", Qt::CaseInsensitive)) {
         saveFileAs();
         return;
     }
@@ -1026,15 +1027,12 @@ void PaintManager::drawPreview(QPainter* painter) {
     preview_painter.setPen(pen);
     preview_painter.setCompositionMode(QPainter::CompositionMode::CompositionMode_Source);
 
-    float size_adjustment = 0.5 * (tool_size % 2);
-
     switch (tool_id) {
         case 6:
             if (!last_mouse_point_active || !last_mouse_click)
                 return;
 
-            preview_painter.drawLine(last_mouse_click.value() + QPointF(size_adjustment, size_adjustment), 
-                            last_mouse_point_active.value() + QPointF(size_adjustment, size_adjustment));
+            preview_painter.drawLine(last_mouse_click.value(), last_mouse_point_active.value());
             break;
         case 7: {
             if (!last_mouse_point_active || !last_mouse_click)
@@ -1069,7 +1067,7 @@ void PaintManager::drawPreview(QPainter* painter) {
                     preview_painter.drawPoints(points);
                 }
                 else {
-                    preview_painter.drawEllipse(rect.center() + QPoint(!(rect.width() % 2), !(rect.height() % 2)), rect.width() / 2, rect.height() / 2);
+                    preview_painter.drawEllipse(rect.center() + QPoint(1, 1), rect.width() / 2, rect.height() / 2);
                 }
             }
             else {
@@ -1281,8 +1279,7 @@ void PaintManager::line(QMouseEvent* event) {
         return;
     
     QPainter* painter = getPainter();
-    painter->drawLine(last_mouse_click.value() + QPointF(0.5 * (tool_size % 2), 0.5 * (tool_size % 2)), 
-                    canvasSpace(event->position()) + QPointF(0.5 * (tool_size % 2), 0.5 * (tool_size % 2)));
+    painter->drawLine(last_mouse_click.value(), canvasSpace(event->position()));
     painter->end();
     delete painter;
 }
@@ -1327,7 +1324,7 @@ void PaintManager::ellipse(QMouseEvent* event) {
             painter->drawPoints(points);
         }
         else {
-            painter->drawEllipse(rect.center() + QPoint(!(rect.width() % 2), !(rect.height() % 2)), rect.width() / 2, rect.height() / 2);
+            painter->drawEllipse(rect.center() + QPoint(1, 1), rect.width() / 2, rect.height() / 2);
         }
     }
     else {
