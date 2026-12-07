@@ -73,8 +73,8 @@ RibbonUpper::RibbonUpper(QWidget* parent) : QToolBar(parent) {
     reset_zoom = image_reset_zoom->defaultAction();
     image_layout->addWidget(image_reset_zoom, 0, 3, 1, 1);
 
-    // Clear Image
-    QToolButton* image_resize = createButton(image_resize, "Resize Canvas", ":/assets/icons/resize.png");
+    // Resize Image
+    QToolButton* image_resize = createButton(image_resize, "Resize Canvas", ":/assets/icons/resize.png", "Ctrl+R");
     resize = image_resize->defaultAction();
     image_layout->addWidget(image_resize, 1, 3, 1, 1);
 
@@ -367,8 +367,8 @@ RibbonUpper::RibbonUpper(QWidget* parent) : QToolBar(parent) {
     QWidget* cap_widget = new QWidget(this);
     QGridLayout* cap_layout = new QGridLayout(cap_widget);
 
-    // Label    
-    cap_layout->addWidget(createLabel(cap_widget, "Cap Style"), 2, 0, 1, 2);
+    // Label
+    cap_layout->addWidget(createLabel(cap_widget, "Cap"), 2, 0, 1, 2);
 
     // Cap Styles
     cap_layout->addWidget(createToolButton(cap_widget, "Round Cap", ":/assets/icons/round_cap.png", 0, cap_group), 0, 0, 1, 1);

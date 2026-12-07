@@ -155,7 +155,7 @@ void PaintManager::loadImage(QImage image) {
 }
 
 void PaintManager::loadFile() {
-    file_path = QFileDialog::getOpenFileName(canvas, "Open Image File", file_path, "Image Files (*.png *.jpg *.bmp *.jpeg);;All Files (*)");
+    file_path = QFileDialog::getOpenFileName(canvas, "Open Image File", file_path, "Image Files (*.png *.jpg *.bmp *.jpeg *.webp);;All Files (*)");
     if (file_path.isEmpty())
         return;
     
@@ -163,7 +163,7 @@ void PaintManager::loadFile() {
 }
 
 void PaintManager::saveFileAs() {
-    file_path = QFileDialog::getSaveFileName(canvas, "Save Image File", file_path, "Image Files (*.png *.jpg *.bmp *.jpeg);;All Files (*)");
+    file_path = QFileDialog::getSaveFileName(canvas, "Save Image File", file_path, "Image Files (*.png *.jpg *.bmp *.jpeg *.webp);;All Files (*)");
     if (file_path.isEmpty())
         return;
 
@@ -184,7 +184,8 @@ void PaintManager::saveFile() {
     if (!file_path.endsWith(".png", Qt::CaseInsensitive) &&
         !file_path.endsWith(".bmp", Qt::CaseInsensitive) &&
         !file_path.endsWith(".jpg", Qt::CaseInsensitive) &&
-        !file_path.endsWith(".jpeg", Qt::CaseInsensitive)) {
+        !file_path.endsWith(".jpeg", Qt::CaseInsensitive) &&
+        !file_path.endsWith(".webp", Qt::CaseInsensitive)) {
         saveFileAs();
         return;
     }
@@ -289,7 +290,7 @@ void PaintManager::paste() {
 }
 
 void PaintManager::newFile() {
-    NewFile new_file(nullptr, image_size, "New File");
+    NewFile new_file(nullptr, image_size);
     if (new_file.exec() == QDialog::DialogCode::Rejected)
         return;
     
@@ -306,24 +307,6 @@ void PaintManager::newFile() {
 
     emit layer_size_changed(image_size);
     emit reset_layers();
-    emit create_restore_point();
-    canvas->update();
-}
-
-void PaintManager::resizeCanvas() {
-    NewFile new_file(nullptr, image_size, "Resize Canvas");
-    if (new_file.exec() == QDialog::DialogCode::Rejected)
-        return;
-    
-    if (new_file.getSize().isNull())
-        return;
-
-    image_size = new_file.getSize();
-    for (int i = 0; i < layers.count(); i++) {
-        layers[i] = layers[i].scaled(image_size, Qt::AspectRatioMode::IgnoreAspectRatio, Qt::TransformationMode::SmoothTransformation);
-    }
-
-    emit layer_size_changed(image_size);
     emit create_restore_point();
     canvas->update();
 }
@@ -665,6 +648,35 @@ void PaintManager::placeSelection() {
     canvas->update();
 }
 
+void PaintManager::resizeCanvas() {
+    Resize resize(nullptr, selection_rect ? selection_rect.value().size() : image_size);
+    if (resize.exec() == QDialog::DialogCode::Rejected)
+        return;
+    
+    if (resize.getSize().isNull())
+        return;
+
+    if (selection_rect) {
+        if (!cleared_selection)
+            clearUnderSelection();
+
+        selection_rect->setSize(resize.getSize());
+        selection_image = selection_image.value().scaled(resize.getSize(), Qt::AspectRatioMode::IgnoreAspectRatio, Qt::TransformationMode::SmoothTransformation);
+        selection_rect = clampRect(selection_rect.value());
+    }
+    else {
+        image_size = resize.getSize();
+        for (int i = 0; i < layers.count(); i++) {
+            layers[i] = layers[i].scaled(image_size, Qt::AspectRatioMode::IgnoreAspectRatio, Qt::TransformationMode::SmoothTransformation);
+        }
+
+        emit layer_size_changed(image_size);
+    }
+
+    emit create_restore_point();
+    canvas->update();
+}
+
 // ------------------------------------------------
 // |                  Functions                   |
 // ------------------------------------------------
@@ -786,7 +798,7 @@ void PaintManager::ensureSelectionFit() {
         painter->drawImage(layers[i].rect(), layers[i]);
         painter->end();
         delete painter;
-    
+
         layers[i] = layer;
     }
 }
@@ -1009,25 +1021,66 @@ void PaintManager::drawPreview(QPainter* painter) {
     pen.setJoinStyle(Qt::PenJoinStyle::MiterJoin);
     painter->setPen(pen);
 
+    QImage preview_image = QImage(image_size, QImage::Format::Format_ARGB32);
+    preview_image.fill(Qt::GlobalColor::transparent);
+    QPainter preview_painter(&preview_image);
+    preview_painter.setPen(pen);
+    preview_painter.setCompositionMode(QPainter::CompositionMode::CompositionMode_Source);
+
     switch (tool_id) {
         case 6:
             if (!last_mouse_point_active || !last_mouse_click)
                 return;
 
-            painter->drawLine(last_mouse_click.value() + QPointF(0.5 * (tool_size % 2), 0.5 * (tool_size % 2)), 
-                            last_mouse_point_active.value() + QPointF(0.5 * (tool_size % 2), 0.5 * (tool_size % 2)));
+            preview_painter.drawLine(last_mouse_click.value(), last_mouse_point_active.value());
             break;
-        case 7:
+        case 7: {
             if (!last_mouse_point_active || !last_mouse_click)
                 return;
 
-            painter->drawEllipse(QRect(last_mouse_click.value(), last_mouse_point_active.value() + QPoint(-1, -1)).toRectF().adjusted(0.5, 0.5, 0.5, 0.5));
+            QRect rect = QRect(last_mouse_click.value(), last_mouse_point_active.value() + QPoint(-1, -1)).normalized();
+            if (rect.width() == rect.height()) {
+                if (rect.width() % 2) {
+                    // One octant of circle
+                    QVector<QPointF> points;
+                    for (int x = 0; x < std::sqrt((rect.width() / 2.0)*(rect.width() / 2.0) - x*x); x++)
+                        points.append(QPointF(x, std::sqrt((rect.width() / 2.0)*(rect.width() / 2.0) - x*x)));
+                    
+                    // Rotations
+                    const int points_count = points.count();
+                    for (int i = 0; i < points_count; i++) {
+                        points.append(QVector<QPointF>{
+                            {points[i].y(), points[i].x()},
+                            {-points[i].x() - 1, points[i].y()},
+                            {-points[i].y(), points[i].x()},
+                            {points[i].x(), -points[i].y()},
+                            {points[i].y(), -points[i].x() - 1},
+                            {-points[i].x() - 1, -points[i].y()},
+                            {-points[i].y(), -points[i].x() - 1},
+                        });
+                    }
+
+                    // Convert to QPoint and translate to center of rect
+                    for (int i = 0; i < points_count * 8; i++)
+                        points[i] = QPoint(rect.center().x() + points[i].x() + 1, rect.center().y() + points[i].y() + 1);
+                    
+                    preview_painter.drawPoints(points);
+                }
+                else {
+                    preview_painter.drawEllipse(rect.center() + QPoint(1, 1), rect.width() / 2, rect.height() / 2);
+                }
+            }
+            else {
+                preview_painter.drawEllipse(rect);
+            }
+
             break;
+        }
         case 8:
             if (!last_mouse_point_active || !last_mouse_click)
                 return;
             
-            painter->drawRect(QRect(last_mouse_click.value(), last_mouse_point_active.value() + QPoint(-1, -1)).toRectF().adjusted(0.5, 0.5, 0.5, 0.5));
+            preview_painter.drawRect(QRect(last_mouse_click.value(), last_mouse_point_active.value() + QPoint(-1, -1)));
             break;
         case 9:
             pen.setColor(QColor(QSettings().value("Selection/highlight_color", "#e62d42").toString()));
@@ -1060,6 +1113,10 @@ void PaintManager::drawPreview(QPainter* painter) {
             painter->drawRect(unorderedQRect(clampPoint(last_mouse_click.value()), clampPoint(last_mouse_point_active.value())));
             break;
     }
+
+    painter->drawImage(preview_image.rect(), preview_image);
+
+    preview_painter.end();
 }
 
 void PaintManager::drawLayerPreviewUnder(QPainter* painter) {
@@ -1222,8 +1279,7 @@ void PaintManager::line(QMouseEvent* event) {
         return;
     
     QPainter* painter = getPainter();
-    painter->drawLine(last_mouse_click.value() + QPointF(0.5 * (tool_size % 2), 0.5 * (tool_size % 2)), 
-                    canvasSpace(event->position()) + QPointF(0.5 * (tool_size % 2), 0.5 * (tool_size % 2)));
+    painter->drawLine(last_mouse_click.value(), canvasSpace(event->position()));
     painter->end();
     delete painter;
 }
@@ -1238,7 +1294,43 @@ void PaintManager::ellipse(QMouseEvent* event) {
     painter->setPen(pen);
 
     // https://doc.qt.io/archives/qt-5.15/qrect.html#rendering
-    painter->drawEllipse(QRect(last_mouse_click.value(), canvasSpace(event->position()) + QPoint(-1, -1)));
+    // Need seperate method for perfect (Even) circles as bezier curves are used for drawEllipse
+    QRect rect = QRect(last_mouse_click.value(), canvasSpace(event->position()) + QPoint(-1, -1)).normalized();
+    if (rect.width() == rect.height()) {
+        if (rect.width() % 2) {
+            // One octant of circle
+            QVector<QPointF> points;
+            for (int x = 0; x < std::sqrt((rect.width() / 2.0)*(rect.width() / 2.0) - x*x); x++)
+                points.append(QPointF(x, std::sqrt((rect.width() / 2.0)*(rect.width() / 2.0) - x*x)));
+            
+            // Rotations
+            const int points_count = points.count();
+            for (int i = 0; i < points_count; i++) {
+                points.append(QVector<QPointF>{
+                    {points[i].y(), points[i].x()},
+                    {-points[i].x() - 1, points[i].y()},
+                    {-points[i].y(), points[i].x()},
+                    {points[i].x(), -points[i].y()},
+                    {points[i].y(), -points[i].x() - 1},
+                    {-points[i].x() - 1, -points[i].y()},
+                    {-points[i].y(), -points[i].x() - 1},
+                });
+            }
+
+            // Convert to QPoint and translate to center of rect
+            for (int i = 0; i < points_count * 8; i++)
+                points[i] = QPoint(rect.center().x() + points[i].x() + 1, rect.center().y() + points[i].y() + 1);
+            
+            painter->drawPoints(points);
+        }
+        else {
+            painter->drawEllipse(rect.center() + QPoint(1, 1), rect.width() / 2, rect.height() / 2);
+        }
+    }
+    else {
+        painter->drawEllipse(rect);
+    }
+
     painter->end();
     delete painter;
 
