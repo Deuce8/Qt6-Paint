@@ -1,5 +1,7 @@
 # Qt6-Paint
 
+![UI Screenshot](assets/ui_layout.png)
+
 Simple paint program written in C++ using Qt6. I wrote this to be as simple to operate as possible, and try to fulfill
 the primary roles of an image editor. Some of this code is poorly optimized or written, which I will slowly refactor in
 the future. The majority of this program was translated from a [PyQt6 Project](https://github.com/Deuce8/PyQt6-Paint)
@@ -10,7 +12,7 @@ which mirrors this UI.
 Before building you must install a version of Qt6. Installation instructions for your operating system can be found on
 the [Qt6 website](https://doc.qt.io/qt-6/get-and-install-qt.html). You will also need to install either cmake or qmake,
 and git if you want to clone the project from a terminal. These instructions assume linux, so will have to be tailored
-depending on your operating system. Additionally, WebP support can be enabled by installed the Qt6 Image Formats package.
+depending on your operating system. Additionally, WebP support can be enabled by installing the Qt6 Image Formats package.
 
 Afterwards you can clone and build the repository:
 

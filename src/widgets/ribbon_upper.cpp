@@ -367,8 +367,8 @@ RibbonUpper::RibbonUpper(QWidget* parent) : QToolBar(parent) {
     QWidget* cap_widget = new QWidget(this);
     QGridLayout* cap_layout = new QGridLayout(cap_widget);
 
-    // Label    
-    cap_layout->addWidget(createLabel(cap_widget, "Cap Style"), 2, 0, 1, 2);
+    // Label
+    cap_layout->addWidget(createLabel(cap_widget, "Cap"), 2, 0, 1, 2);
 
     // Cap Styles
     cap_layout->addWidget(createToolButton(cap_widget, "Round Cap", ":/assets/icons/round_cap.png", 0, cap_group), 0, 0, 1, 1);
