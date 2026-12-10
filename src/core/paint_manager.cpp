@@ -32,7 +32,8 @@ PaintManager::PaintManager(QObject* parent, QWidget* canvas) : QObject(parent) {
     right_mouse_pressed = false;
 
     // Tool Data
-    tool_id = 0;
+    tool = PENCIL;
+    cap_style = ROUND;
     tool_size = settings.value("Tools/size", 1).toInt();;
     airbrush_diameter = settings.value("Tools/airbrush_diameter", 8).toInt();
     airbrush_density = settings.value("Tools/airbrush_density", 16).toInt();
@@ -234,7 +235,7 @@ void PaintManager::paste() {
         image = image.convertToFormat(QImage::Format::Format_ARGB32);
 
     if (image.width() <= image_size.width() && image.height() <= image_size.height()) {
-        if (tool_id == 9) {
+        if (tool == SELECTION) {
             placeSelection();
             selection_image = image;
             selection_rect = QRect(QPoint(0, 0), image.size());
@@ -315,14 +316,14 @@ void PaintManager::newFile() {
 // |       Tool Management        |
 // --------------------------------
 
-void PaintManager::setTool(int tool_id) {
-    this->tool_id = tool_id;
+void PaintManager::setTool(int tool) {
+    this->tool = static_cast<Tool>(tool);
     
     placeSelection();
 }
 
-void PaintManager::setCapStyle(int cap_id) {
-    cap_style = cap_id;
+void PaintManager::setCapStyle(int cap) {
+    cap_style = static_cast<Cap>(cap);
 }
 
 void PaintManager::toggleTransparentSelection() {
@@ -462,26 +463,26 @@ void PaintManager::mousePress(QMouseEvent* event) {
     else
         right_mouse_pressed = true;
 
-    switch (tool_id) {
-        case 0:
+    switch (tool) {
+        case PENCIL :
             pencil(event);
             break;
-        case 1:
+        case FLOOD_FILL:
             floodFill(event);
             break;
-        case 2:
+        case MATCHING_FILL:
             matchingFill(event);
             break;
-        case 3:
+        case ERASER:
             eraser(event);
             break;
-        case 4:
+        case EYEDROPPER:
             eyedropper(event);
             break;
-        case 5:
+        case AIRBRUSH:
             airbrush(event);
             break;
-        case 9:
+        case SELECTION:
             pressSelection(event);
             break;
     }
@@ -498,21 +499,21 @@ void PaintManager::mouseRelease(QMouseEvent* event) {
     else
         right_mouse_pressed = false;
 
-    switch (tool_id)
+    switch (tool)
     {
-        case 6:
+        case LINE:
             line(event);
             break;
-        case 7:
+        case ELLIPSE:
             ellipse(event);
             break;
-        case 8:
+        case RECTANGLE:
             rectangle(event);
             break;
-        case 9:
+        case SELECTION:
             releaseSelection(event);
             break;
-        case 10:
+        case CROP:
             crop(event);
             break;
     }
@@ -524,42 +525,45 @@ void PaintManager::mouseRelease(QMouseEvent* event) {
     }
     
     // We dont need to create a restore point if dragging, this prevents that. Selection functions will handle undo/redo stack.
-    if (tool_id != 9)
+    if (tool != SELECTION)
         emit create_restore_point();
     
     canvas->update();
 }
 
 void PaintManager::mouseMove(QMouseEvent* event) {
-    last_mouse_point = canvasSpace(event->position());
+    if (last_mouse_point != canvasSpace(event->position())) {
+        last_mouse_point = canvasSpace(event->position());
+        canvas->update();
+    }
 
     if (!(event->buttons() & (Qt::MouseButton::LeftButton | Qt::MouseButton::RightButton)))
         return;
 
-    switch (tool_id) {
-        case 0:
+    switch (tool) {
+        case PENCIL:
             pencil(event);
             break;
-        case 3:
+        case ERASER:
             eraser(event);
             break;
-        case 5:
+        case AIRBRUSH:
             airbrush(event);
             break;
-        case 7:
+        case ELLIPSE:
             if (last_mouse_point_active)
                 emit selection_size_changed(QRect(last_mouse_click.value(), last_mouse_point + QPoint(-1, -1)).normalized().size() + QSize(1, 1));
             
             break;
-        case 8:
+        case RECTANGLE:
             if (last_mouse_point_active)
                 emit selection_size_changed(QRect(last_mouse_click.value(), last_mouse_point + QPoint(-1, -1)).normalized().size() + QSize(1, 1));
             
             break;
-        case 9:
+        case SELECTION:
             moveSelection(event);
             break;
-        case 10:
+        case CROP:
             moveCrop(event);
             break;
     }
@@ -583,7 +587,7 @@ void PaintManager::clear() {
 void PaintManager::mirrorHorizontal() {
     clearUnderSelection();
 
-    if (!selection_image || !selection_rect || tool_id != 9) {
+    if (!selection_image || !selection_rect || tool != SELECTION) {
         layers[layer_index] = layers[layer_index].flipped(Qt::Orientation::Horizontal);
         emit create_restore_point();
     }
@@ -597,7 +601,7 @@ void PaintManager::mirrorHorizontal() {
 void PaintManager::mirrorVertical() {
     clearUnderSelection();
 
-    if (!selection_image || !selection_rect || tool_id != 9) {
+    if (!selection_image || !selection_rect || tool != SELECTION) {
         layers[layer_index] = layers[layer_index].flipped(Qt::Orientation::Vertical);
         emit create_restore_point();
     }
@@ -762,7 +766,7 @@ void PaintManager::filterSelection() {
 }
 
 void PaintManager::clearUnderSelection() {
-    if (tool_id != 9)
+    if (tool != SELECTION)
         return;
 
     if (!selection_image || !selection_rect)
@@ -921,7 +925,7 @@ void PaintManager::rotate(int measure) {
     QTransform transform = QTransform();
     transform.rotate(measure);
 
-    if (!selection_image || !selection_rect || tool_id != 9) {
+    if (!selection_image || !selection_rect || tool != SELECTION) {
         for (int i = 0; i < layers.count(); i++) {
             layers[i] = layers[i].transformed(transform, Qt::TransformationMode::SmoothTransformation);
         }
@@ -950,13 +954,13 @@ QPainter* PaintManager::getPainter() {
     pen.setWidth(tool_size);
     pen.setColor(color);
     switch (cap_style) {
-        case 0:
+        case ROUND:
             pen.setCapStyle(Qt::PenCapStyle::RoundCap);
             break;
-        case 1:
+        case SQUARE:
             pen.setCapStyle(Qt::PenCapStyle::SquareCap);
             break;
-        case 2:
+        case FLAT:
             pen.setCapStyle(Qt::PenCapStyle::FlatCap);
             break;
     }
@@ -1000,11 +1004,8 @@ void PaintManager::drawBorder(QPainter* painter) {
 }
 
 void PaintManager::drawPreview(QPainter* painter) {
-    QColor current_color = QColor(color);
-    current_color.setAlpha(128);
-
     QPen pen = painter->pen();
-    pen.setColor(current_color);
+    pen.setColor(QColor(primary_color.red(), primary_color.green(), primary_color.blue(), 128));
     pen.setWidth(tool_size);
     switch (cap_style) {
         case 0:
@@ -1027,14 +1028,17 @@ void PaintManager::drawPreview(QPainter* painter) {
     preview_painter.setPen(pen);
     preview_painter.setCompositionMode(QPainter::CompositionMode::CompositionMode_Source);
 
-    switch (tool_id) {
-        case 6:
+    switch (tool) {
+        case PENCIL:
+            preview_painter.drawPoint(last_mouse_point);
+            break;
+        case LINE:
             if (!last_mouse_point_active || !last_mouse_click)
                 return;
 
             preview_painter.drawLine(last_mouse_click.value(), last_mouse_point_active.value());
             break;
-        case 7: {
+        case ELLIPSE: {
             if (!last_mouse_point_active || !last_mouse_click)
                 return;
 
@@ -1076,13 +1080,13 @@ void PaintManager::drawPreview(QPainter* painter) {
 
             break;
         }
-        case 8:
+        case RECTANGLE:
             if (!last_mouse_point_active || !last_mouse_click)
                 return;
             
             preview_painter.drawRect(QRect(last_mouse_click.value(), last_mouse_point_active.value() + QPoint(-1, -1)));
             break;
-        case 9:
+        case SELECTION:
             pen.setColor(QColor(QSettings().value("Selection/highlight_color", "#e62d42").toString()));
             pen.setCosmetic(true);
             pen.setCapStyle(Qt::PenCapStyle::SquareCap);
@@ -1099,7 +1103,7 @@ void PaintManager::drawPreview(QPainter* painter) {
             painter->drawImage(selection_rect.value(), selection_image.value());
             painter->drawRect(selection_rect.value());
             break;
-        case 10:
+        case CROP:
             pen.setColor(QColor(QSettings().value("Selection/highlight_color", "#e62d42").toString()));
             pen.setCosmetic(true);
             pen.setCapStyle(Qt::PenCapStyle::SquareCap);

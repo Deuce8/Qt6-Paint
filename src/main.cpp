@@ -27,7 +27,7 @@ int main(int argc, char **argv) {
     // Initialize MainWindow
     MainWindow window(argc, argv);
     window.show();
-
+ 
     // Run event loop
     return app.exec();
 }

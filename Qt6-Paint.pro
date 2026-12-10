@@ -19,6 +19,7 @@ HEADERS = include/core/history_manager.hpp \
         include/core/paint_manager.hpp \
         include/core/settings.hpp \
         include/core/viewport.hpp \
+        include/core/tool.hpp \
         include/widgets/canvas.hpp \
         include/widgets/layer_menu.hpp \
         include/widgets/main_window.hpp \

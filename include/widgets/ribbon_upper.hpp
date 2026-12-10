@@ -15,6 +15,8 @@
 #include <QIntValidator>
 #include <QHBoxLayout>
 
+#include "core/tool.hpp"
+
 class RibbonUpper : public QToolBar {
     Q_OBJECT
 

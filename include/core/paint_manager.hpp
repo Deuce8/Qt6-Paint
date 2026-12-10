@@ -14,6 +14,7 @@
 #include <QClipboard>
 #include <QFileDialog>
 
+#include "core/tool.hpp"
 #include "dialogs/new_file.hpp"
 #include "dialogs/resize.hpp"
 
@@ -67,8 +68,8 @@ private:
     int tool_size;
     int airbrush_diameter;
     int airbrush_density;
-    int tool_id;
-    int cap_style;
+    enum Cap cap_style;
+    enum Tool tool;
 
     // Viewport
     QPointF offset;
@@ -163,8 +164,8 @@ public slots:
     // |       Tool Management        |
     // --------------------------------
 
-    void setTool(int tool_id);
-    void setCapStyle(int cap_id);
+    void setTool(int tool);
+    void setCapStyle(int cap);
     void toggleTransparentSelection();
     void updateToolSize(QString size);
     void updateAirbrushDiameter(QString size);

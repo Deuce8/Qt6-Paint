@@ -51,7 +51,7 @@ RibbonUpper::RibbonUpper(QWidget* parent) : QToolBar(parent) {
     image_layout->addWidget(image_rotate_right, 0, 1, 1, 1);
 
     // Crop
-    image_layout->addWidget(createToolButton(image_widget, "Crop", ":/assets/icons/crop.png", 10, tool_group), 0, 2, 1, 1);
+    image_layout->addWidget(createToolButton(image_widget, "Crop", ":/assets/icons/crop.png", CROP, tool_group), 0, 2, 1, 1);
 
     // Mirror Horizontal
     QToolButton* image_mirror_horizontal = createButton(image_widget, "Mirror Horizontal", ":/assets/icons/mirror_horizontal.png");
@@ -95,9 +95,9 @@ RibbonUpper::RibbonUpper(QWidget* parent) : QToolBar(parent) {
     shape_layout->addWidget(createLabel(shape_widget, "Shapes"), 2, 0, 1, 2);
 
     // Shapes
-    shape_layout->addWidget(createToolButton(shape_widget, "Line", ":/assets/icons/line.png", 6, tool_group), 0, 0, 1, 1);
-    shape_layout->addWidget(createToolButton(shape_widget, "Ellipse", ":/assets/icons/ellipse.png", 7, tool_group), 0, 1, 1, 1);
-    shape_layout->addWidget(createToolButton(shape_widget, "Rectangle", ":/assets/icons/rectangle.png", 8, tool_group), 1, 0, 1, 1);
+    shape_layout->addWidget(createToolButton(shape_widget, "Line", ":/assets/icons/line.png", LINE, tool_group), 0, 0, 1, 1);
+    shape_layout->addWidget(createToolButton(shape_widget, "Ellipse", ":/assets/icons/ellipse.png", ELLIPSE, tool_group), 0, 1, 1, 1);
+    shape_layout->addWidget(createToolButton(shape_widget, "Rectangle", ":/assets/icons/rectangle.png", RECTANGLE, tool_group), 1, 0, 1, 1);
 
     // Final Setup
     shape_widget->setLayout(shape_layout);
@@ -116,12 +116,12 @@ RibbonUpper::RibbonUpper(QWidget* parent) : QToolBar(parent) {
     tool_layout->addWidget(createLabel(tool_widget, "Tools"), 2, 0, 1, 3);
 
     // Tools
-    tool_layout->addWidget(createToolButton(tool_widget, "Pencil", ":/assets/icons/pencil.png", 0, tool_group), 0, 0, 1, 1);
-    tool_layout->addWidget(createToolButton(tool_widget, "Fill", ":/assets/icons/fill.png", 1, tool_group), 0, 1, 1, 1);
-    tool_layout->addWidget(createToolButton(tool_widget, "Fill All", ":/assets/icons/fill_all.png", 2, tool_group), 0, 2, 1, 1);
-    tool_layout->addWidget(createToolButton(tool_widget, "Eraser", ":/assets/icons/eraser.png", 3, tool_group), 1, 0, 1, 1);
-    tool_layout->addWidget(createToolButton(tool_widget, "Eyedropper", ":/assets/icons/eyedropper.png", 4, tool_group), 1, 1, 1, 1);
-    tool_layout->addWidget(createToolButton(tool_widget, "Airbrush", ":/assets/icons/airbrush.png", 5, tool_group), 1, 2, 1, 1);
+    tool_layout->addWidget(createToolButton(tool_widget, "Pencil", ":/assets/icons/pencil.png", PENCIL, tool_group), 0, 0, 1, 1);
+    tool_layout->addWidget(createToolButton(tool_widget, "Fill", ":/assets/icons/fill.png", FLOOD_FILL, tool_group), 0, 1, 1, 1);
+    tool_layout->addWidget(createToolButton(tool_widget, "Fill All", ":/assets/icons/fill_all.png", MATCHING_FILL, tool_group), 0, 2, 1, 1);
+    tool_layout->addWidget(createToolButton(tool_widget, "Eraser", ":/assets/icons/eraser.png", ERASER, tool_group), 1, 0, 1, 1);
+    tool_layout->addWidget(createToolButton(tool_widget, "Eyedropper", ":/assets/icons/eyedropper.png", EYEDROPPER, tool_group), 1, 1, 1, 1);
+    tool_layout->addWidget(createToolButton(tool_widget, "Airbrush", ":/assets/icons/airbrush.png", AIRBRUSH, tool_group), 1, 2, 1, 1);
 
     // Final Setup
     tool_widget->setLayout(tool_layout);
@@ -278,7 +278,7 @@ RibbonUpper::RibbonUpper(QWidget* parent) : QToolBar(parent) {
     selection_layout->addWidget(createLabel(selection_widget, "Selection"), 2, 0, 1, 2);
 
     // Selection Button
-    selection_layout->addWidget(createToolButton(selection_widget, "Selection", ":/assets/icons/selection.png", 9, tool_group), 0, 0, 1, 1);
+    selection_layout->addWidget(createToolButton(selection_widget, "Selection", ":/assets/icons/selection.png", SELECTION, tool_group), 0, 0, 1, 1);
 
     // Selection Delete
     QToolButton* selection_delete = createButton(selection_widget, "Delete current selection", ":/assets/icons/delete_selection.png");
@@ -371,9 +371,9 @@ RibbonUpper::RibbonUpper(QWidget* parent) : QToolBar(parent) {
     cap_layout->addWidget(createLabel(cap_widget, "Cap"), 2, 0, 1, 2);
 
     // Cap Styles
-    cap_layout->addWidget(createToolButton(cap_widget, "Round Cap", ":/assets/icons/round_cap.png", 0, cap_group), 0, 0, 1, 1);
-    cap_layout->addWidget(createToolButton(cap_widget, "Square Cap", ":/assets/icons/square_cap.png", 1, cap_group), 0, 1, 1, 1);
-    cap_layout->addWidget(createToolButton(cap_widget, "Flat Cap", ":/assets/icons/flat_cap.png", 2, cap_group), 1, 0, 1, 1);
+    cap_layout->addWidget(createToolButton(cap_widget, "Round Cap", ":/assets/icons/round_cap.png", ROUND, cap_group), 0, 0, 1, 1);
+    cap_layout->addWidget(createToolButton(cap_widget, "Square Cap", ":/assets/icons/square_cap.png", SQUARE, cap_group), 0, 1, 1, 1);
+    cap_layout->addWidget(createToolButton(cap_widget, "Flat Cap", ":/assets/icons/flat_cap.png", FLAT, cap_group), 1, 0, 1, 1);
 
     // Final Setup
     cap_widget->setLayout(cap_layout);
